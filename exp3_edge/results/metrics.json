@@ -1,0 +1,15 @@
+{
+  "image": "skimage.data.camera 512×512 灰度",
+  "timings_sec": {
+    "Sobel": 0.012910599999941041,
+    "Prewitt": 0.00721059999989393,
+    "Laplace": 0.001914999999939937,
+    "Canny": 0.23530970000001616
+  },
+  "sobel_mean_magnitude": 49.29734761147817,
+  "prewitt_mean_magnitude": 36.07595876383367,
+  "laplace_zero_crossing_ratio": 0.14168167114257812,
+  "canny_edge_ratio": 0.02093505859375,
+  "canny_sigma": 1.2,
+  "canny_thresholds": "高阈值=0.20×峰值，低阈值=0.08×峰值"
+}
