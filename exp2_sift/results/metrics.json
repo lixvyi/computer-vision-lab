@@ -1,0 +1,39 @@
+{
+  "image": "skimage.data.astronaut 转灰度；第二幅为旋转 28°、缩放 0.72",
+  "keypoints_image1": 800,
+  "keypoints_image2": 796,
+  "descriptor_dim": 128,
+  "good_matches_ratio_0.75": 396,
+  "ransac_inliers": 389,
+  "inlier_ratio": 0.9823232323232324,
+  "keypoint_scale_image1": {
+    "min": 1.7967420816421509,
+    "median": 3.5584722757339478,
+    "max": 80.67403411865234
+  },
+  "sigmas": [
+    1.6,
+    2.015873679831797,
+    2.539841683149119,
+    3.2,
+    4.031747359663594
+  ],
+  "pyramid_shapes": [
+    [
+      512,
+      512
+    ],
+    [
+      256,
+      256
+    ],
+    [
+      128,
+      128
+    ],
+    [
+      64,
+      64
+    ]
+  ]
+}
