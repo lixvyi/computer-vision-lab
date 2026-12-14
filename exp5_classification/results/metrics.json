@@ -1,0 +1,37 @@
+{
+  "mnist": {
+    "train_images": 60000,
+    "test_images": 10000,
+    "image_size": "28×28 灰度",
+    "svm_test_accuracy": 0.9132,
+    "svm_train_sec": 33.079427500000065,
+    "svm_infer_sec": 0.06616699999995035,
+    "svm_parameters": 7850,
+    "cnn_test_accuracy": 0.9837,
+    "cnn_train_sec": 16.468243799999982,
+    "cnn_infer_sec": 0.301945600000181,
+    "cnn_parameters": 206922,
+    "cnn_train_loss": [
+      0.3185406329075495,
+      0.08126559710303942,
+      0.05702169547379017
+    ],
+    "cnn_epochs": 3
+  },
+  "faces": {
+    "dataset": "Olivetti Faces，40 人 × 10 张，64×64 灰度",
+    "train_images": 280,
+    "test_images": 120,
+    "pca_components": 40,
+    "pca_variance_ratio": 0.8611195683479309,
+    "svm_test_accuracy": 0.9166666666666666,
+    "svm_train_sec": 0.0772077999999965,
+    "svm_infer_sec": 0.00036360000012791716,
+    "cnn_test_accuracy": 0.9416666666666667,
+    "cnn_train_accuracy": 0.9928571428571429,
+    "cnn_train_sec": 5.195730099999992,
+    "cnn_infer_sec": 0.02832130000001598,
+    "cnn_parameters": 552872,
+    "cnn_epochs": 25
+  }
+}

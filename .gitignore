@@ -9,3 +9,4 @@ _manual_extract.txt
 *.pt
 data/mnist/
 data/cifar/
+exp5_classification/data/
