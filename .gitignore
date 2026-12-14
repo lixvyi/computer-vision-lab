@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+_manual_raw.txt
+_manual_extract.txt
+.idea/
+.vscode/
+*.pt
+data/mnist/
+data/cifar/
