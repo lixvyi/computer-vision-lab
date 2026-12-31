@@ -17,11 +17,12 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy import ndimage
-from skimage import data
+import cv2
 from skimage.feature import peak_local_max
 from skimage.segmentation import watershed
 
 ROOT = Path(__file__).resolve().parent
+DATA = ROOT.parent / "data" / "user"
 OUT = ROOT / "results"
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -29,16 +30,16 @@ plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
 
-def to_gray_u8(image: np.ndarray) -> np.ndarray:
-    image = np.asarray(image)
-    if image.ndim == 3:
-        image = np.dot(image[..., :3], [0.299, 0.587, 0.114])
-    if image.dtype != np.uint8:
-        image = np.clip(image, 0, 255)
-        if image.max() <= 1:
-            image = image * 255
-        image = image.astype(np.uint8)
-    return image
+def load_gray(path: Path, max_side: int = 800) -> np.ndarray:
+    bgr = cv2.imread(str(path), cv2.IMREAD_COLOR)
+    if bgr is None:
+        raise FileNotFoundError(path)
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    h, w = gray.shape
+    scale = max_side / max(h, w)
+    if scale < 1:
+        gray = cv2.resize(gray, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+    return gray
 
 
 def otsu_threshold(image: np.ndarray) -> int:
@@ -175,30 +176,42 @@ def run_case(name: str, title: str, image: np.ndarray, seeds: list[tuple[int, in
     return record
 
 
-def coin_seeds(image: np.ndarray) -> list[tuple[int, int]]:
+def peak_seeds(image: np.ndarray, min_distance: int) -> list[tuple[int, int]]:
     mask, _t = foreground_mask(image)
     distance = ndimage.distance_transform_edt(mask)
-    peaks = peak_local_max(distance, min_distance=25, labels=mask)
+    peaks = peak_local_max(distance, min_distance=min_distance, labels=mask)
     return [(int(y), int(x)) for y, x in peaks]
 
 
 def main() -> None:
-    coins = to_gray_u8(data.coins())
-    camera = to_gray_u8(data.camera())
-    # 显微镜细胞切片，当作医学影像场景
-    cells = to_gray_u8(data.cell()[:, :, 0] if data.cell().ndim == 3 else data.cell())
-    cell_y, cell_x = np.unravel_index(int(np.argmax(cells)), cells.shape)
+    oranges = load_gray(DATA / "exp4_oranges.jpg")
+    building = load_gray(DATA / "exp4_building.jpg")
+    goose = load_gray(DATA / "exp4_goose.jpg")
 
     cases = [
-        run_case("01_coins", "场景一：硬币（多目标）", coins, coin_seeds(coins), tolerance=28, min_distance=25),
-        run_case("02_camera", "场景二：户外人物", camera, [(230, 90), (40, 400)], tolerance=18, min_distance=30),
         run_case(
-            "03_cell",
-            "场景三：显微细胞",
-            cells,
-            [(int(cell_y), int(cell_x)), (20, 20)],
-            tolerance=75,
-            min_distance=20,
+            "01_oranges",
+            "场景一：筐中的橙子",
+            oranges,
+            [(y, x) for y, x in peak_seeds(oranges, 18) if y >= 270],
+            tolerance=24,
+            min_distance=18,
+        ),
+        run_case(
+            "02_building",
+            "场景二：建筑与电线",
+            building,
+            [(80, 300), (520, 300)],
+            tolerance=48,
+            min_distance=28,
+        ),
+        run_case(
+            "03_goose",
+            "场景三：水面与鹅",
+            goose,
+            [(250, 400), (300, 180)],
+            tolerance=24,
+            min_distance=30,
         ),
     ]
     (OUT / "metrics.json").write_text(json.dumps(cases, ensure_ascii=False, indent=2), encoding="utf-8")
