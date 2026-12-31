@@ -4,11 +4,15 @@
 
 | 实验 | 目录 | 内容 |
 | --- | --- | --- |
-| 实验1 | `exp1_histogram_filter` | 灰度直方图、直方图均衡化、高斯/椒盐噪声、均值/中值/高斯滤波 |
-| 实验2 | `exp2_sift` | 尺度空间、SIFT 关键点与 128 维描述子、两幅图像匹配 |
-| 实验3 | `exp3_edge` | Sobel、Prewitt、Laplace、Canny 边缘检测 |
-| 实验4 | `exp4_segmentation` | 阈值分割、区域生长、分水岭 |
-| 实验5 | `exp5_classification` | MNIST 传统分类器与神经网络，Olivetti 人脸识别 |
+输入照片在 `data/user/`。
+
+| 实验 | 目录 | 内容 |
+| --- | --- | --- |
+| 实验1 | `exp1_histogram_filter` | 机房照片：直方图、均衡化、加噪与三种滤波 |
+| 实验2 | `exp2_sift` | 鼠标正放与斜放：SIFT 关键点与匹配 |
+| 实验3 | `exp3_edge` | 桌面照片：Sobel、Prewitt、Laplace、Canny |
+| 实验4 | `exp4_segmentation` | 橙子、建筑、鹅：阈值、区域生长、分水岭 |
+| 实验5 | `exp5_classification` | MNIST 训练，再用自写数字测试线性 SVM 与 CNN |
 
 运行环境：Python 3.10。依赖见 `requirements.txt`。
 
