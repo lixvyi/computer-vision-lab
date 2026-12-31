@@ -16,9 +16,9 @@ from pathlib import Path
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
-from skimage import data
 
 ROOT = Path(__file__).resolve().parent
+DATA = ROOT.parent / "data" / "user"
 OUT = ROOT / "results"
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -26,13 +26,16 @@ plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
 
-def to_gray_u8(image: np.ndarray) -> np.ndarray:
-    image = np.asarray(image)
-    if image.ndim == 3:
-        image = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
-    if image.dtype != np.uint8:
-        image = np.clip(image, 0, 255).astype(np.uint8)
-    return image
+def load_gray(path: Path, max_side: int = 900) -> np.ndarray:
+    bgr = cv2.imread(str(path), cv2.IMREAD_COLOR)
+    if bgr is None:
+        raise FileNotFoundError(path)
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    h, w = gray.shape
+    scale = max_side / max(h, w)
+    if scale < 1:
+        gray = cv2.resize(gray, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+    return gray
 
 
 def rotate_and_scale(image: np.ndarray, angle: float, scale: float) -> np.ndarray:
@@ -94,21 +97,21 @@ def ratio_test(des1: np.ndarray, des2: np.ndarray, ratio: float = 0.75) -> list[
     return [first for first, second in pairs if first.distance < ratio * second.distance]
 
 
-def ransac_inliers(kp1, kp2, matches: list[cv2.DMatch]) -> tuple[int, float | None]:
+def ransac_inliers(kp1, kp2, matches: list[cv2.DMatch]) -> tuple[list[cv2.DMatch], float | None]:
     if len(matches) < 4:
-        return 0, None
+        return [], None
     src = np.float32([kp1[m.queryIdx].pt for m in matches]).reshape(-1, 1, 2)
     dst = np.float32([kp2[m.trainIdx].pt for m in matches]).reshape(-1, 1, 2)
     _h, mask = cv2.findHomography(src, dst, cv2.RANSAC, 5.0)
     if mask is None:
-        return 0, None
-    inliers = int(mask.ravel().sum())
-    return inliers, inliers / len(matches)
+        return [], None
+    kept = [match for match, flag in zip(matches, mask.ravel()) if flag]
+    return kept, len(kept) / len(matches)
 
 
 def main() -> None:
-    image1 = to_gray_u8(data.astronaut())
-    image2 = rotate_and_scale(image1, angle=28, scale=0.72)
+    image1 = load_gray(DATA / "exp2_mouse_a.jpg")
+    image2 = load_gray(DATA / "exp2_mouse_b.jpg")
 
     pyramid = build_pyramid(image1, levels=4)
     blurs, sigmas = gaussian_scale_space(image1)
@@ -118,7 +121,8 @@ def main() -> None:
     kp1, des1 = sift.detectAndCompute(image1, None)
     kp2, des2 = sift.detectAndCompute(image2, None)
     good = ratio_test(des1, des2, ratio=0.75)
-    inliers, inlier_ratio = ransac_inliers(kp1, kp2, good)
+    inlier_matches, inlier_ratio = ransac_inliers(kp1, kp2, good)
+    inliers = len(inlier_matches)
 
     fig, axes = plt.subplots(2, 4, figsize=(14, 7), dpi=140)
     for i, level in enumerate(pyramid):
@@ -138,26 +142,26 @@ def main() -> None:
     vis2 = draw_keypoints(image2, kp2)
     fig, axes = plt.subplots(1, 2, figsize=(12, 5.5), dpi=140)
     axes[0].imshow(cv2.cvtColor(vis1, cv2.COLOR_BGR2RGB))
-    axes[0].set_title(f"原图关键点 {len(kp1)} 个\n圆半径表示尺度，半径方向表示主方向", fontsize=11)
+    axes[0].set_title(f"正放视角关键点 {len(kp1)} 个\n圆半径表示尺度，半径方向表示主方向", fontsize=11)
     axes[0].axis("off")
     axes[1].imshow(cv2.cvtColor(vis2, cv2.COLOR_BGR2RGB))
-    axes[1].set_title(f"旋转28°、缩放0.72后关键点 {len(kp2)} 个", fontsize=11)
+    axes[1].set_title(f"斜放视角关键点 {len(kp2)} 个", fontsize=11)
     axes[1].axis("off")
     fig.tight_layout()
     fig.savefig(OUT / "02_keypoints.png", bbox_inches="tight")
     plt.close(fig)
 
-    shown = sorted(good, key=lambda m: m.distance)[:60]
+    shown = sorted(inlier_matches, key=lambda m: m.distance)[:40]
     match_img = cv2.drawMatches(
         image1, kp1, image2, kp2, shown, None,
         matchColor=(30, 140, 60),
         singlePointColor=(180, 180, 180),
         flags=cv2.DrawMatchesFlags_NOT_DRAW_SINGLE_POINTS,
     )
-    fig, ax = plt.subplots(figsize=(14, 6), dpi=140)
+    fig, ax = plt.subplots(figsize=(10, 8), dpi=140)
     ax.imshow(cv2.cvtColor(match_img, cv2.COLOR_BGR2RGB))
     ax.set_title(
-        f"SIFT 匹配（显示距离最小的 {len(shown)} 对 / 比率检验后 {len(good)} 对，RANSAC 内点 {inliers}）",
+        f"RANSAC 内点匹配（显示 {len(shown)} 对 / 比率检验 {len(good)} 对，内点 {inliers}）",
         fontsize=12,
     )
     ax.axis("off")
@@ -167,7 +171,7 @@ def main() -> None:
 
     scales1 = [k.size for k in kp1]
     metrics = {
-        "image": "skimage.data.astronaut 转灰度；第二幅为旋转 28°、缩放 0.72",
+        "image": "用户拍摄的同一只鼠标：正放与斜放两张照片",
         "keypoints_image1": len(kp1),
         "keypoints_image2": len(kp2),
         "descriptor_dim": int(des1.shape[1]),
