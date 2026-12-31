@@ -17,9 +17,9 @@ from pathlib import Path
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
-from skimage import data
 
 ROOT = Path(__file__).resolve().parent
+DATA = ROOT.parent / "data" / "user" / "exp1_lab.jpg"
 OUT = ROOT / "results"
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -135,17 +135,29 @@ def save_pair(path: Path, images: list[tuple[str, np.ndarray]]) -> None:
     plt.close(fig)
 
 
+def load_user_gray(path: Path, max_side: int = 900) -> np.ndarray:
+    bgr = cv2.imread(str(path), cv2.IMREAD_COLOR)
+    if bgr is None:
+        raise FileNotFoundError(path)
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    h, w = gray.shape
+    scale = max_side / max(h, w)
+    if scale < 1:
+        gray = cv2.resize(gray, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+    return gray
+
+
 def main() -> None:
-    original = to_uint8(data.camera())
-    # 压低对比度，便于观察均衡化把灰度拉开的效果
-    low_contrast = np.clip(original.astype(np.float64) * 0.35 + 80, 0, 255).astype(np.uint8)
+    # 用户拍摄的机房照片，本身对比度偏低，直接做均衡化
+    original = load_user_gray(DATA)
+    low_contrast = original
 
     t0 = time.perf_counter()
     equalized, mapping = equalize_histogram(low_contrast)
     t_eq = time.perf_counter() - t0
 
-    gaussian_noisy = add_gaussian_noise(original, sigma=25)
-    sp_noisy = add_salt_pepper(original, amount=0.06)
+    gaussian_noisy = add_gaussian_noise(original, sigma=18)
+    sp_noisy = add_salt_pepper(original, amount=0.04)
 
     filters = {
         "均值滤波 5×5": lambda im: mean_filter(im, 5),
@@ -164,11 +176,11 @@ def main() -> None:
 
     save_pair(
         OUT / "01_histogram_equalization.png",
-        [("低对比度原图", low_contrast), ("直方图均衡化", equalized)],
+        [("机房原图", low_contrast), ("直方图均衡化", equalized)],
     )
     save_pair(
         OUT / "02_noise.png",
-        [("原图", original), ("高斯噪声 σ=25", gaussian_noisy), ("椒盐噪声 6%", sp_noisy)],
+        [("原图", original), ("高斯噪声 σ=18", gaussian_noisy), ("椒盐噪声 4%", sp_noisy)],
     )
     save_pair(
         OUT / "03_filter_gaussian_noise.png",
@@ -180,7 +192,8 @@ def main() -> None:
     )
 
     metrics = {
-        "image": "skimage.data.camera 512×512 灰度",
+        "image": f"用户机房照片 {original.shape[1]}×{original.shape[0]} 灰度",
+        "noise": "高斯 σ=18，椒盐 4%",
         "low_contrast_std": contrast_std(low_contrast),
         "equalized_std": contrast_std(equalized),
         "original_std": contrast_std(original),
