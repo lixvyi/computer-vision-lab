@@ -14,9 +14,8 @@ import cv2
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy import ndimage
-from skimage import data
-
 ROOT = Path(__file__).resolve().parent
+DATA = ROOT.parent / "data" / "user" / "exp3_desk.jpg"
 OUT = ROOT / "results"
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -30,11 +29,16 @@ PREWITT_Y = np.array([[-1, -1, -1], [0, 0, 0], [1, 1, 1]], dtype=np.float64)
 LAPLACE_4 = np.array([[0, 1, 0], [1, -4, 1], [0, 1, 0]], dtype=np.float64)
 
 
-def to_gray_u8(image: np.ndarray) -> np.ndarray:
-    image = np.asarray(image)
-    if image.ndim == 3:
-        image = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
-    return image.astype(np.uint8)
+def load_gray(path: Path, max_side: int = 900) -> np.ndarray:
+    bgr = cv2.imread(str(path), cv2.IMREAD_COLOR)
+    if bgr is None:
+        raise FileNotFoundError(path)
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    h, w = gray.shape
+    scale = max_side / max(h, w)
+    if scale < 1:
+        gray = cv2.resize(gray, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+    return gray
 
 
 def convolve(image: np.ndarray, kernel: np.ndarray) -> np.ndarray:
@@ -120,7 +124,7 @@ def zero_crossings(laplacian: np.ndarray, mag_gate: np.ndarray, gate: float) -> 
 
 
 def main() -> None:
-    image = to_gray_u8(data.camera())
+    image = load_gray(DATA)
     timings: dict[str, float] = {}
 
     t0 = time.perf_counter()
@@ -178,7 +182,7 @@ def main() -> None:
         return float(np.mean(mask > 0))
 
     metrics = {
-        "image": "skimage.data.camera 512×512 灰度",
+        "image": f"用户桌面照片 {image.shape[1]}×{image.shape[0]} 灰度",
         "timings_sec": timings,
         "sobel_mean_magnitude": float(sobel_mag.mean()),
         "prewitt_mean_magnitude": float(prewitt_mag.mean()),
